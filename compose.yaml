@@ -1,0 +1,54 @@
+services:
+  db:
+    image: pgvector/pgvector:0.8.7-pg17-bookworm
+    environment:
+      POSTGRES_DB: nevis
+      POSTGRES_USER: nevis
+      POSTGRES_PASSWORD: nevis_dev
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "nevis", "-d", "nevis"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+  api:
+    build: .
+    image: nevis-api
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: nevis
+      DB_USER: nevis
+      DB_PASSWORD: nevis_dev
+      WARM_EMBEDDING_MODEL: "1"
+    command:
+      - sh
+      - -c
+      - >-
+        python manage.py migrate --noinput &&
+        exec python manage.py runserver 0.0.0.0:8000 --noreload
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          from urllib.request import Request, urlopen;
+          request = Request("http://127.0.0.1:8000/clients",
+          method="OPTIONS", headers={"Accept": "application/json"});
+          urlopen(request, timeout=2).close()
+      interval: 5s
+      timeout: 3s
+      start_period: 30s
+      retries: 18
+
+volumes:
+  postgres_data:
