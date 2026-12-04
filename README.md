@@ -2,6 +2,20 @@
 
 A Django REST API for creating clients, attaching text documents to them, and searching across both. Client search matches text. Document search can also retrieve related content, such as a utility bill for the query `address proof`.
 
+## Hosted demo
+
+Use `https://nevis.tennisratio.com` as the base URL. The hosted demo requires HTTP Basic authentication. Use the username `reviewer` and the password provided separately. In Postman, select **Basic Auth** in the **Authorization** tab.
+
+Open [Swagger UI](https://nevis.tennisratio.com/docs/) with the same credentials to send requests from your browser. Expand an endpoint, choose **Try it out**, and select **Execute**.
+
+The demo has its own database. Create a client and attach a document using the requests in the [API reference](#api-reference), then run the example searches. For hosted requests, use `nevis.tennisratio.com` in place of `127.0.0.1:8000`.
+
+To try a search with curl, run the command below and enter your password when prompted.
+
+```sh
+curl --user reviewer -H "Accept: application/json" "https://nevis.tennisratio.com/search?q=address%20proof"
+```
+
 ## Run locally
 
 Prerequisites are a running Docker engine with Linux container support and the Docker Compose plugin. Ports `8000` and `5433` must be available on the host. From the repository root, run:
@@ -19,6 +33,8 @@ docker compose down
 ```
 
 ## API reference
+
+The [OpenAPI 3.1 specification](openapi.yaml) describes both the hosted and local endpoints.
 
 Use `Content-Type: application/json` for POST bodies and `Accept: application/json` for JSON responses. Routes have no trailing slash. The examples below use sample IDs and timestamps. Copy the `id` returned by your client creation request into the document URL.
 

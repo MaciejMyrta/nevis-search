@@ -1,0 +1,275 @@
+openapi: 3.1.0
+info:
+  title: Nevis Search API
+  version: 1.0.0
+  description: >-
+    Create clients, attach text documents, and search across both.
+    The hosted reviewer demo requires HTTP Basic authentication over HTTPS.
+    The local Docker Compose instance accepts requests without credentials.
+servers:
+  - url: http://127.0.0.1:8000
+    description: Local Docker Compose instance
+  - url: https://nevis.tennisratio.com
+    description: Hosted reviewer demo (HTTP Basic authentication required)
+security:
+  - reviewerBasic: []
+  - {}
+paths:
+  /clients:
+    post:
+      operationId: createClient
+      summary: Create a client
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClientCreate'
+            example:
+              first_name: John
+              last_name: Doe
+              email: john.doe@neviswealth.com
+      responses:
+        '201':
+          description: The created client.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Client'
+              examples:
+                client:
+                  $ref: '#/components/examples/Client'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /clients/{id}/documents:
+    post:
+      operationId: createDocument
+      summary: Attach a document to a client
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Client identifier returned by POST /clients.
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocumentCreate'
+            example:
+              title: Utility bill
+              content: This utility bill lists electricity charges for the residence at 42 Baker Street.
+      responses:
+        '201':
+          description: The created document.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Document'
+              examples:
+                document:
+                  $ref: '#/components/examples/Document'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: A client with the given UUID does not exist.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [detail]
+                properties:
+                  detail:
+                    type: string
+  /search:
+    get:
+      operationId: searchClientsAndDocuments
+      summary: Search clients and documents
+      description: >-
+        Finds clients by full name, email or description and documents by literal
+        or semantic matches in their content. Up to 20 clients appear first in
+        name order, followed by up to 20 documents ordered by cosine distance.
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: A nonblank query. Search trims leading and trailing whitespace.
+          schema:
+            $ref: '#/components/schemas/NonblankString'
+          examples:
+            company:
+              value: NevisWealth
+            relatedDocument:
+              value: address proof
+      responses:
+        '200':
+          description: Matching records, or an empty array when nothing matches.
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 40
+                items:
+                  oneOf:
+                    - $ref: '#/components/schemas/ClientResult'
+                    - $ref: '#/components/schemas/DocumentResult'
+                  discriminator:
+                    propertyName: type
+                    mapping:
+                      client: '#/components/schemas/ClientResult'
+                      document: '#/components/schemas/DocumentResult'
+              examples:
+                clientByEmail:
+                  summary: Client matches for NevisWealth
+                  value:
+                    - type: client
+                      id: 2478dba1-0046-492b-ba49-bff591d8b077
+                      first_name: John
+                      last_name: Doe
+                      email: john.doe@neviswealth.com
+                      description: ''
+                      social_links: []
+                addressProof:
+                  summary: Document matches for address proof
+                  value:
+                    - type: document
+                      id: eb4c817a-1cff-40d7-9730-c600e22df150
+                      client_id: 2478dba1-0046-492b-ba49-bff591d8b077
+                      title: Utility bill
+                      content: This utility bill lists electricity charges for the residence at 42 Baker Street.
+                      created_at: '2026-12-03T17:46:42.513324Z'
+                noMatches:
+                  summary: No matches
+                  value: []
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+components:
+  securitySchemes:
+    reviewerBasic:
+      type: http
+      scheme: basic
+      description: Use the reviewer credentials supplied separately with the demo link.
+  schemas:
+    NonblankString:
+      type: string
+      minLength: 1
+      pattern: '\S'
+    ClientCreate:
+      type: object
+      required: [first_name, last_name, email]
+      properties:
+        first_name:
+          $ref: '#/components/schemas/NonblankString'
+          maxLength: 150
+        last_name:
+          $ref: '#/components/schemas/NonblankString'
+          maxLength: 150
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        description:
+          type: string
+          default: ''
+        social_links:
+          type: array
+          items:
+            type: string
+          default: []
+    Client:
+      allOf:
+        - $ref: '#/components/schemas/ClientCreate'
+        - type: object
+          required: [id, description, social_links]
+          properties:
+            id:
+              type: string
+              format: uuid
+    DocumentCreate:
+      type: object
+      required: [title, content]
+      properties:
+        title:
+          $ref: '#/components/schemas/NonblankString'
+          maxLength: 255
+        content:
+          $ref: '#/components/schemas/NonblankString'
+    Document:
+      allOf:
+        - $ref: '#/components/schemas/DocumentCreate'
+        - type: object
+          required: [id, client_id, created_at]
+          properties:
+            id:
+              type: string
+              format: uuid
+            client_id:
+              type: string
+              format: uuid
+            created_at:
+              type: string
+              format: date-time
+    ClientResult:
+      allOf:
+        - $ref: '#/components/schemas/Client'
+        - type: object
+          required: [type]
+          properties:
+            type:
+              type: string
+              const: client
+    DocumentResult:
+      allOf:
+        - $ref: '#/components/schemas/Document'
+        - type: object
+          required: [type]
+          properties:
+            type:
+              type: string
+              const: document
+  responses:
+    BadRequest:
+      description: The request body or query parameters could not be validated.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties:
+              oneOf:
+                - type: string
+                - type: array
+                  items:
+                    type: string
+    Unauthorized:
+      description: The hosted demo requires valid HTTP Basic credentials.
+      headers:
+        WWW-Authenticate:
+          description: The HTTP Basic authentication challenge.
+          schema:
+            type: string
+          example: 'Basic realm="Nevis Search API"'
+  examples:
+    Client:
+      value:
+        id: 2478dba1-0046-492b-ba49-bff591d8b077
+        first_name: John
+        last_name: Doe
+        email: john.doe@neviswealth.com
+        description: ''
+        social_links: []
+    Document:
+      value:
+        id: eb4c817a-1cff-40d7-9730-c600e22df150
+        client_id: 2478dba1-0046-492b-ba49-bff591d8b077
+        title: Utility bill
+        content: This utility bill lists electricity charges for the residence at 42 Baker Street.
+        created_at: '2026-12-03T17:46:42.513324Z'
