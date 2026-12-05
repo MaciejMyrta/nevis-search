@@ -8,12 +8,22 @@ Use `https://nevis.tennisratio.com` as the base URL. The hosted demo requires HT
 
 Open [Swagger UI](https://nevis.tennisratio.com/docs/) with the same credentials to send requests from your browser. Expand an endpoint, choose **Try it out**, and select **Execute**.
 
-The demo has its own database. Create a client and attach a document using the requests in the [API reference](#api-reference), then run the example searches. For hosted requests, use `nevis.tennisratio.com` in place of `127.0.0.1:8000`.
+For a quick check, run **GET /search** with `q=somemail`. The demo returns the sample client **Some One**.
 
-To try a search with curl, run the command below and enter your password when prompted.
+To try the full workflow, create a client and attach a document using the requests in the [API reference](#api-reference), then run the example searches. Use the hosted base URL for all three requests.
+
+To run the same search from a terminal, use the command for your shell and enter the reviewer password when prompted.
+
+Windows PowerShell
+
+```powershell
+curl.exe --user reviewer -H "Accept: application/json" "https://nevis.tennisratio.com/search?q=somemail"
+```
+
+macOS or Linux
 
 ```sh
-curl --user reviewer -H "Accept: application/json" "https://nevis.tennisratio.com/search?q=address%20proof"
+curl --user reviewer -H "Accept: application/json" "https://nevis.tennisratio.com/search?q=somemail"
 ```
 
 ## Run locally
