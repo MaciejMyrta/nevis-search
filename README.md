@@ -51,7 +51,7 @@ Use `Content-Type: application/json` for POST bodies and `Accept: application/js
 | Method and path | Input | Success | Client errors |
 | --- | --- | --- | --- |
 | `POST /clients` | Required `first_name`, `last_name`, and `email`. Optional `description` and `social_links`, a list of strings. | `201` with the created client. | `400` for invalid input. |
-| `POST /clients/{id}/documents` | Client UUID in the path. Required `title` and `content` strings in the body. | `201` with the created document. | `400` for invalid input. `404` if the client does not exist. |
+| `POST /clients/{id}/documents` | Client UUID in the path. Required `title` and `content` strings in the body. | `201` with the created document. | `400` for an invalid body. `404` if the client ID is invalid or the client does not exist. |
 | `GET /search?q=...` | Required, nonblank `q` query parameter. | `200` with an array of matching clients and documents. An empty array indicates no matches. | `400` if `q` is missing or blank. |
 
 ### Create a client

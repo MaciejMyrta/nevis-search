@@ -4,7 +4,7 @@ from .api.views import ClientCreateView, DocumentCreateView, SearchView
 urlpatterns = [
     path("clients", ClientCreateView.as_view(), name="client-create"),
     path(
-        "clients/<uuid:client_id>/documents",
+        "clients/<str:client_id>/documents",
         DocumentCreateView.as_view(),
         name="document-create",
     ),

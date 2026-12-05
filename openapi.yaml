@@ -79,7 +79,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
-          description: A client with the given UUID does not exist.
+          description: The client ID is invalid or does not identify an existing client.
           content:
             application/json:
               schema:

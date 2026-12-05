@@ -1,5 +1,4 @@
-from django.shortcuts import get_object_or_404
-from rest_framework.generics import CreateAPIView
+from rest_framework.generics import CreateAPIView, get_object_or_404
 from clients.embeddings import embed_document
 from clients.models import Client
 from clients.search import search_clients, search_documents

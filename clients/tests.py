@@ -69,6 +69,16 @@ class ClientCreateTests(APITestCase):
         self.assertIn("email", response.data)
         self.assertEqual(Client.objects.count(), count_before)
 
+    def test_rejects_numbers_in_text_fields(self):
+        for field in ("first_name", "last_name", "description"):
+            with self.subTest(field=field):
+                payload = {**self.payload, field: 123}
+                response = self.client.post(self.url, payload, format="json")
+
+                self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+                self.assertIn(field, response.data)
+                self.assertFalse(Client.objects.exists())
+
 
 DOCUMENT_EMBEDDING = [1.0] + [0.0] * 383
 
@@ -109,6 +119,18 @@ class DocumentCreateTests(APITestCase):
         self.assertFalse(Document.objects.exists())
         embed_document_mock.assert_not_called()
 
+    def test_returns_json_404_for_invalid_client_id(self, embed_document_mock):
+        url = reverse("document-create", kwargs={"client_id": "not-a-uuid"})
+
+        response = self.client.post(
+            url, self.payload, format="json", HTTP_ACCEPT="application/json"
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+        self.assertIsInstance(response.json()["detail"], str)
+        self.assertFalse(Document.objects.exists())
+        embed_document_mock.assert_not_called()
+
     def test_rejects_blank_content(self, embed_document_mock):
         for content in ("", "   "):
             with self.subTest(content=content):
@@ -117,6 +139,18 @@ class DocumentCreateTests(APITestCase):
 
                 self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
                 self.assertIn("content", response.data)
+                self.assertFalse(Document.objects.exists())
+
+        embed_document_mock.assert_not_called()
+
+    def test_rejects_numbers_in_text_fields(self, embed_document_mock):
+        for field in ("title", "content"):
+            with self.subTest(field=field):
+                payload = {**self.payload, field: 123}
+                response = self.client.post(self.url, payload, format="json")
+
+                self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+                self.assertIn(field, response.data)
                 self.assertFalse(Document.objects.exists())
 
         embed_document_mock.assert_not_called()

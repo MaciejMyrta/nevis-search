@@ -1,9 +1,25 @@
+from django.db import models
 from rest_framework import serializers
 
 from clients.models import Client, Document
 
 
-class ClientSerializer(serializers.ModelSerializer):
+class StrictCharField(serializers.CharField):
+    def to_internal_value(self, data):
+        if not isinstance(data, str):
+            self.fail("invalid")
+        return super().to_internal_value(data)
+
+
+class StrictTextModelSerializer(serializers.ModelSerializer):
+    serializer_field_mapping = {
+        **serializers.ModelSerializer.serializer_field_mapping,
+        models.CharField: StrictCharField,
+        models.TextField: StrictCharField,
+    }
+
+
+class ClientSerializer(StrictTextModelSerializer):
     class Meta:
         model = Client
         fields = (
@@ -23,7 +39,8 @@ class ClientSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Expected a list of strings.")
         return value
 
-class DocumentSerializer(serializers.ModelSerializer):
+
+class DocumentSerializer(StrictTextModelSerializer):
     client_id = serializers.UUIDField(read_only=True)
 
     class Meta:
